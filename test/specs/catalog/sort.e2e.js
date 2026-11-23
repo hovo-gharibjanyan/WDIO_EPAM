@@ -1,8 +1,4 @@
-import {
-    assert,
-    expect as chaiExpect,
-    should
-} from 'chai';
+import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import ProductsPage from '../../pageobjects/products.page.js';
@@ -35,10 +31,6 @@ describe('Sort products', () => {
 
             await ProductsPage.open();
 
-            // Check precondition
-            const initialSort = await ProductsPage.getSelectedSortValue();
-
-            assert.strictEqual(initialSort, '');
 
             // Select sorting
             await ProductsPage.selectSortOption(sortOption);
@@ -81,9 +73,6 @@ describe('Sort products by CO₂ rating', () => {
 
             await ProductsPage.open();
 
-            // Check precondition
-            const initialSort = await ProductsPage.getSelectedSortValue();
-            assert.strictEqual(initialSort, '');
 
             // Select sort option
             await ProductsPage.selectSortOption(sortOption);

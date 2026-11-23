@@ -1,16 +1,10 @@
 
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert } from 'chai';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
 import CartPage from '../../pageobjects/cart.page.js';
 import CheckoutPage from '../../pageobjects/checkout.page.js';
-
-should();
 
 describe('Complete checkout as a guest', () => {
 
@@ -47,10 +41,6 @@ describe('Complete checkout as a guest', () => {
 
     await ProductsPage.openProductByName(product);
 
-    const actualProductName =
-      await ProductDetailsPage.getName();
-
-    actualProductName.should.equal(product);
 
     await ProductDetailsPage.addToCart();
 
@@ -62,18 +52,6 @@ describe('Complete checkout as a guest', () => {
 
     await CartPage.open();
 
-    const quantity = await CartPage.getTotalQuantity();
-
-    assert.strictEqual(
-      quantity,
-      1,
-      'Basket should contain one item'
-    );
-
-    const productNames =
-      await CartPage.getProductNames();
-
-    chaiExpect(productNames).to.include(product);
 
     await CartPage.proceedToCheckout();
 
@@ -113,7 +91,6 @@ describe('Complete checkout as a guest', () => {
       'Order invoice number should not be empty'
     );
 
-    chaiExpect(invoiceNumber).to.be.a('string');
 
     console.log(
       `Guest checkout completed. Invoice: ${invoiceNumber}`

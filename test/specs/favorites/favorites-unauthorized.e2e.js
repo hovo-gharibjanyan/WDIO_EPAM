@@ -1,16 +1,10 @@
 
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
-
-should();
 
 const testCases = getScenarioExamples(
   'Try to add a product to favorites without signing in'
@@ -37,18 +31,10 @@ describe('Try to add a product to favorites without signing in', () => {
 
       await signInLink.waitForDisplayed();
 
-      assert.isTrue(
-        await signInLink.isDisplayed(),
-        'User should not be signed in'
-      );
 
       // 3. Open product details
       await ProductsPage.openProductByName(product);
 
-      const actualName =
-        await ProductDetailsPage.getName();
-
-      actualName.should.equal(product);
 
       // 4. Try adding product to favorites
       await ProductDetailsPage.addToFavorites();

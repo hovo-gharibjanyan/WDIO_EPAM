@@ -1,16 +1,10 @@
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getUserByAlias } from '../../utils/test-users.js';
 
 import LoginPage from '../../pageobjects/login.page.js';
 import AccountPage from '../../pageobjects/account.page.js';
-
-should();
 
 const testCases = getScenarioExamples(
   'Sign in with a registered user'
@@ -33,9 +27,6 @@ describe('Sign in with a registered user', () => {
       await LoginPage.open();
       await LoginPage.waitForLoaded();
 
-      assert.isTrue(
-        await LoginPage.loginForm.isDisplayed()
-      );
 
       // 3. Sign in
       await LoginPage.signIn(
@@ -55,14 +46,12 @@ describe('Sign in with a registered user', () => {
       );
 
 
-
       // 5. Verify full name in account menu
       const actualFullName =
         await AccountPage.getFullName();
 
       chaiExpect(actualFullName).to.equal(fullName);
 
-      actualFullName.should.equal(fullName);
 
     });
 

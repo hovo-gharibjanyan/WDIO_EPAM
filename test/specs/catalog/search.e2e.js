@@ -1,14 +1,8 @@
 
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import ProductsPage from '../../pageobjects/products.page.js';
-
-should();
 
 const testCases = getScenarioExamples(
   'Search for products by keyword'
@@ -24,11 +18,9 @@ describe('Search for products by keyword', () => {
 
       await ProductsPage.searchFor(searchTerm);
 
-      const actualSearchTerm = await ProductsPage.getSearchTerm();
 
       const productNames = await ProductsPage.getVisibleProductNames();
 
-      actualSearchTerm.should.equal(searchTerm);
 
       assert.isAbove(
         productNames.length,

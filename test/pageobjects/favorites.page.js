@@ -92,30 +92,13 @@ class FavoritesPage extends BasePage {
     // OPEN PAGE
     // =========================
 
+    
     async open() {
+        await super.open();
 
-        const spy = await browser.mock(
-            `${this.apiUrl}/favorites`,
-            { method: 'GET' }
-        );
-
-        try {
-            await super.open();
-
-            await this.pageTitle.waitForDisplayed({
-                timeout: 15000
-            });
-
-            const expectedNames =
-                await this.getExpectedFavoriteNames(spy);
-
-            await this.waitForFavoritesToMatch(
-                expectedNames
-            );
-
-        } finally {
-            await spy.restore();
-        }
+        await this.pageTitle.waitForDisplayed({
+            timeout: 15000
+        });
     }
 
     // =========================

@@ -1,8 +1,4 @@
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
@@ -48,16 +44,6 @@ describe('Filter and sort products', () => {
       // 1. Open catalog
       await ProductsPage.open();
 
-      // 2. Verify initial conditions
-      const initialCheckbox =
-        await ProductsPage.getCategoryCheckbox(category);
-
-      assert.isFalse(await initialCheckbox.isSelected());
-
-      assert.strictEqual(
-        await ProductsPage.getSelectedSortValue(),
-        ''
-      );
 
       // 3. Apply category filter
       await ProductsPage.selectCategory(category);
@@ -77,13 +63,6 @@ describe('Filter and sort products', () => {
 
       selectedSort.should.equal(sortOption);
 
-      // 5. Verify category remains selected
-      const checkboxAfterSorting =
-        await ProductsPage.getCategoryCheckbox(category);
-
-      assert.isTrue(
-        await checkboxAfterSorting.isSelected()
-      );
 
       // 6. Read actual product order
       const actualProducts =

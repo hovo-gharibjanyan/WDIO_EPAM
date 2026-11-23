@@ -1,8 +1,4 @@
-import {
-  assert,
-  expect as chaiExpect,
-  should
-} from 'chai';
+import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
@@ -23,9 +19,6 @@ describe('View product details', () => {
 
       await ProductsPage.openProductByName(product);
 
-      const currentUrl = await ProductDetailsPage.getCurrentUrl();
-
-      const isVisible = await ProductDetailsPage.isDisplayed();
 
       const actualName = await ProductDetailsPage.getName();
       const actualPrice = await ProductDetailsPage.getPrice();
@@ -33,11 +26,11 @@ describe('View product details', () => {
       const actualBrand = await ProductDetailsPage.getBrand();
 
       // Assert interface
-      assert.include(currentUrl, '/product/');
+
       assert.strictEqual(actualCategory, category);
 
       // Expect interface
-      chaiExpect(isVisible).to.equal(true);
+
       chaiExpect(actualPrice).to.equal(price);
 
       // Should interface

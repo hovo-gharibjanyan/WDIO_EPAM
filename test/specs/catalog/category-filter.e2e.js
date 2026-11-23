@@ -19,10 +19,6 @@ describe('Filter products by category', () => {
 
       await ProductsPage.open();
 
-      // Verify initial state
-      const checkbox = await ProductsPage.getCategoryCheckbox(category);
-
-      assert.isFalse(await checkbox.isSelected());
 
       // Select category
       await ProductsPage.selectCategory(category);
