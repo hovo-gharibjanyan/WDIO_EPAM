@@ -1,27 +1,19 @@
-import { assert, expect as chaiExpect, should } from 'chai';
+import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
+import { getComparator } from '../../utils/comparators.js';
 import ProductsPage from '../../pageobjects/products.page.js';
 
-should();
+const allCases = getScenarioExamples('Sort products');
 
-const testCases = getScenarioExamples('Sort products')
-    .filter(({ expectedOrder }) =>
-        expectedOrder.includes('name') ||
-        expectedOrder.includes('price')
-    );
+const testCases = allCases.filter(({ expectedOrder }) =>
+    expectedOrder.includes('name') ||
+    expectedOrder.includes('price')
+);
 
-const comparators = {
-    'ascending name': (a, b) =>
-        a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }),
-
-    'descending name': (a, b) =>
-        b.name.localeCompare(a.name, 'en', { sensitivity: 'base' }),
-
-    'ascending price': (a, b) => a.price - b.price,
-
-    'descending price': (a, b) => b.price - a.price
-};
+const co2TestCases = allCases.filter(({ expectedOrder }) =>
+    expectedOrder.includes('CO₂ rating')
+);
 
 describe('Sort products', () => {
 
@@ -29,86 +21,49 @@ describe('Sort products', () => {
 
         it(`should sort products by ${sortOption}`, async () => {
 
+            // Given
             await ProductsPage.open();
 
-
-            // Select sorting
+            // When (also checks the option is shown as selected)
             await ProductsPage.selectSortOption(sortOption);
 
-            const selectedText = await ProductsPage.getSelectedSortText();
-
-            // Verify selected option
-            selectedText.should.equal(sortOption);
-
-            // Get actual displayed products
+            // Then
             const actualProducts = await ProductsPage.getVisibleProductData();
 
             assert.isAbove(actualProducts.length, 1);
 
-            // Calculate expected ordering
             const expectedProducts = [...actualProducts].sort(
-                comparators[expectedOrder]
+                getComparator(expectedOrder)
             );
 
-            // Verify ordering
             chaiExpect(actualProducts).to.deep.equal(expectedProducts);
-
         });
 
     }
 
 });
 
-
-const co2TestCases = getScenarioExamples('Sort products')
-    .filter(({ expectedOrder }) =>
-        expectedOrder.includes('CO₂ rating')
-    );
-
 describe('Sort products by CO₂ rating', () => {
 
     for (const { sortOption, expectedOrder } of co2TestCases) {
 
-        it(`should sort by ${sortOption}`, async () => {
+        it(`should sort products by ${sortOption}`, async () => {
 
+            // Given
             await ProductsPage.open();
 
-
-            // Select sort option
+            // When (also checks the option is shown as selected)
             await ProductsPage.selectSortOption(sortOption);
 
-            const selectedText = await ProductsPage.getSelectedSortText();
-            selectedText.should.equal(sortOption);
+            // Then
+            const ratings = await ProductsPage.getSortedCo2Ratings();
 
-            // Read product ratings from the browser
-            const products = await ProductsPage.getVisibleCo2Ratings();
-            // Work only with products that have a rating
-            const ratedProducts = products.filter(
-                product => product.rating !== null
+            assert.isAtLeast(ratings.length, 2);
+
+            assert.isTrue(
+                await ProductsPage.areCo2RatingsSorted(expectedOrder),
+                `Products are not sorted ${expectedOrder}: ${ratings.join(', ')}`
             );
-
-            assert.isAtLeast(ratedProducts.length, 2);
-
-            const actualRatings = ratedProducts.map(
-                product => product.rating
-            );
-
-            // Make sure the check is meaningful
-            if (new Set(actualRatings).size === 1) {
-                console.warn(
-                    `Only one unique CO2 rating is visible for ${sortOption}`
-                );
-            }
-
-            // Independently calculate the expected order
-            const expectedRatings = [...actualRatings].sort(
-                (a, b) => expectedOrder === 'ascending CO₂ rating'
-                    ? a.localeCompare(b)
-                    : b.localeCompare(a)
-            );
-
-            chaiExpect(actualRatings).to.deep.equal(expectedRatings);
-
         });
 
     }

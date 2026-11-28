@@ -1,4 +1,4 @@
-import { assert, expect as chaiExpect } from 'chai';
+import { assert } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getUserByAlias } from '../../utils/test-users.js';
@@ -12,47 +12,30 @@ const testCases = getScenarioExamples(
 
 describe('Sign in with a registered user', () => {
 
-  beforeEach(async () => {
-    await browser.reloadSession();
-  });
-
   for (const { user, fullName } of testCases) {
 
     it(`should sign in as ${user}`, async () => {
 
-      // 1. Get credentials from .env
+      // Given
       const credentials = getUserByAlias(user);
 
-      // 2. Open login page
       await LoginPage.open();
-      await LoginPage.waitForLoaded();
 
-
-      // 3. Sign in
+      // When
       await LoginPage.signIn(
         credentials.email,
         credentials.password
       );
       await AccountPage.waitForLoginResult();
 
-      const isOnAccountPage =
-        await AccountPage.isOnAccountPage();
-
+      // Then (Chai for plain data)
       assert.isTrue(
-        isOnAccountPage,
-        isOnAccountPage
-          ? ''
-          : await AccountPage.getLoginDiagnostics()
+        await AccountPage.isOnAccountPage(),
+        await AccountPage.getLoginDiagnostics()
       );
 
-
-      // 5. Verify full name in account menu
-      const actualFullName =
-        await AccountPage.getFullName();
-
-      chaiExpect(actualFullName).to.equal(fullName);
-
-
+      // WDIO expect for element state: retries until the name renders
+      await expect(AccountPage.header.navMenu).toHaveText(fullName);
     });
 
   }

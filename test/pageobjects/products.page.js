@@ -6,59 +6,67 @@ import PaginationComponent from '../components/pagination.component.js';
 
 class ProductsPage extends BasePage {
 
-    sort = new SortComponent();
-    search = new SearchComponent();
-    categoryFilter = new CategoryFilterComponent();
-    pagination = new PaginationComponent(this.sort);
-    get pageBody() {
-        return $('body');
+    constructor() {
+        super('/');
+
+        this.sort = new SortComponent();
+        this.search = new SearchComponent();
+        this.categoryFilter = new CategoryFilterComponent();
+        this.pagination = new PaginationComponent(this.sort);
     }
 
-    async open() {
-        await super.open('/');
+    // =========================
+    // LOCATORS
+    // =========================
+
+    get productCards() {
+        return $$('a[data-test^="product-"]');
     }
 
-
-    async isDisplayed() {
-        return await this.pageBody.isDisplayed();
+    get productNames() {
+        return $$('[data-test="product-name"]');
     }
 
+    // =========================
+    // PAGE STATE
+    // =========================
 
-    async openProductByName(productName) {
-
+    async waitForProducts() {
         await browser.waitUntil(
-            async () => {
-                const products = await $$('[data-test="product-name"]');
-                return products.length > 0;
-            },
+            async () => (await this.productNames).length > 0,
             {
                 timeout: 15000,
                 timeoutMsg: 'Products did not load'
             }
         );
+    }
 
-        const productElements = await $$('[data-test="product-name"]');
-        const matchingProducts = await browser.execute((name) => {
-            return [...document.querySelectorAll(
-                '[data-test="product-name"]'
-            )]
-                .filter(el => el.textContent.trim() === name)
-                .map(el => ({
-                    name: el.textContent.trim(),
-                    url: el.closest('a')?.href ?? null
-                }));
-        }, productName);
+    /**
+     * The page counts as displayed when the product grid
+     * shows at least one product card.
+     */
+    async isDisplayed() {
+        try {
+            await browser.waitUntil(
+                async () => (await this.productCards).length > 0,
+                { timeout: 15000 }
+            );
 
-        console.log(
-            'MATCHING PRODUCTS:',
-            JSON.stringify(matchingProducts, null, 2)
-        );
+            return true;
+        } catch {
+            return false;
+        }
+    }
 
-        for (const element of productElements) {
+    // =========================
+    // OPEN PRODUCT
+    // =========================
 
-            const name = (await element.getText()).trim();
+    async openProductByName(productName) {
+        await this.waitForProducts();
 
-            if (name === productName) {
+        for (const element of await this.productNames) {
+            if ((await this.getTrimmedText(element)) === productName) {
                 await element.click();
                 return;
             }
@@ -67,24 +75,9 @@ class ProductsPage extends BasePage {
         throw new Error(`Product not found: ${productName}`);
     }
 
-
-
-    get searchInput() {
-        return $('[data-test="search-query"]');
-    }
-
-    get searchButton() {
-        return $('[data-test="search-submit"]');
-    }
-
-    get searchCompleted() {
-        return $('[data-test="search_completed"]');
-    }
-
-    get searchTermLabel() {
-        return $('[data-test="search-term"]');
-    }
-
+    // =========================
+    // SEARCH
+    // =========================
 
     async searchFor(searchTerm) {
         return await this.search.searchFor(searchTerm);
@@ -98,15 +91,10 @@ class ProductsPage extends BasePage {
         return await this.search.getVisibleProductNames();
     }
 
+    // =========================
+    // SORT
+    // =========================
 
-
-    get sortSelect() {
-        return this.sort.sortSelect;
-    }
-
-    get sortingCompleted() {
-        return this.sort.sortingCompleted;
-    }
     async getSelectedSortValue() {
         return await this.sort.getSelectedSortValue();
     }
@@ -123,28 +111,37 @@ class ProductsPage extends BasePage {
         return await this.sort.getVisibleProductData();
     }
 
-
     async getVisibleCo2Ratings() {
         return await this.sort.getVisibleCo2Ratings();
     }
 
-    
-async getAllCo2Ratings() {
-    return await this.pagination.getAllCo2Ratings();
-}
+    async getSortedCo2Ratings() {
+        return await this.sort.getSortedCo2Ratings();
+    }
 
+    async areCo2RatingsSorted(expectedOrder) {
+        return await this.sort.areCo2RatingsSorted(expectedOrder);
+    }
 
-async getTotalPages() {
-    return await this.pagination.getTotalPages();
-}
+    // =========================
+    // PAGINATION
+    // =========================
 
-async goToPage(pageNumber) {
-    return await this.pagination.goToPage(pageNumber);
-}
+    async getAllCo2Ratings() {
+        return await this.pagination.getAllCo2Ratings();
+    }
 
+    async getTotalPages() {
+        return await this.pagination.getTotalPages();
+    }
 
+    async goToPage(pageNumber) {
+        return await this.pagination.goToPage(pageNumber);
+    }
 
-
+    // =========================
+    // CATEGORY FILTER
+    // =========================
 
     async getCategoryCheckbox(categoryName) {
         return await this.categoryFilter.getCategoryCheckbox(
@@ -158,11 +155,9 @@ async goToPage(pageNumber) {
         );
     }
 
-
-
-
-
-
+    // =========================
+    // PRODUCT LINKS
+    // =========================
 
     async getVisibleProductUrls(state = 'filter_completed') {
         const cards = await $$(
@@ -184,10 +179,6 @@ async goToPage(pageNumber) {
 
         return urls;
     }
-
-
-
-
 }
 
 export default new ProductsPage();

@@ -19,24 +19,20 @@ describe('View product details', () => {
 
       await ProductsPage.openProductByName(product);
 
-
       const actualName = await ProductDetailsPage.getName();
       const actualPrice = await ProductDetailsPage.getPrice();
       const actualCategory = await ProductDetailsPage.getCategory();
       const actualBrand = await ProductDetailsPage.getBrand();
 
       // Assert interface
-
       assert.strictEqual(actualCategory, category);
 
       // Expect interface
-
       chaiExpect(actualPrice).to.equal(price);
 
       // Should interface
       actualName.should.equal(product);
       actualBrand.should.equal(brand);
-
     });
 
   }
@@ -45,29 +41,17 @@ describe('View product details', () => {
 
     const { product } = testCases[0];
 
-    // Open product from catalog
+    // Given the product ID of a product opened from the catalog
     await ProductsPage.open();
     await ProductsPage.openProductByName(product);
 
-    // Get actual product ID from URL
-    const currentUrl = await ProductDetailsPage.getCurrentUrl();
+    const productId = await ProductDetailsPage.getProductId();
 
-    const productId = new URL(currentUrl)
-      .pathname
-      .split('/')
-      .filter(Boolean)
-      .at(-1);
-
-    assert.isNotEmpty(productId);
-
-    // Open the same product directly by ID
+    // When the same product is opened directly by ID
     await ProductDetailsPage.openById(productId);
 
-    // Verify correct product
-    const actualName = await ProductDetailsPage.getName();
-
-    chaiExpect(actualName).to.equal(product);
+    // Then the correct product is displayed
+    chaiExpect(await ProductDetailsPage.getName()).to.equal(product);
   });
-
 
 });

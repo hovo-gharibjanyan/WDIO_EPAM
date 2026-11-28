@@ -22,6 +22,11 @@ class LoginPage extends BasePage {
         return $('[data-test="login-submit"]');
     }
 
+    async open() {
+        await super.open();
+        await this.waitForLoaded();
+    }
+
     async waitForLoaded() {
         await this.loginForm.waitForDisplayed({
             timeout: 15000,
@@ -37,7 +42,6 @@ class LoginPage extends BasePage {
 
     async loginAs(user) {
         await this.open();
-        await this.waitForLoaded();
         await this.signIn(user.email, user.password);
     }
 }

@@ -1,12 +1,7 @@
-
 import { assert, expect as chaiExpect } from 'chai';
 
-import { getScenarioExamples } from '../../utils/feature-data.js';
+import testCases from '../../data/search.json' with { type: 'json' };
 import ProductsPage from '../../pageobjects/products.page.js';
-
-const testCases = getScenarioExamples(
-  'Search for products by keyword'
-);
 
 describe('Search for products by keyword', () => {
 
@@ -18,9 +13,7 @@ describe('Search for products by keyword', () => {
 
       await ProductsPage.searchFor(searchTerm);
 
-
       const productNames = await ProductsPage.getVisibleProductNames();
-
 
       assert.isAbove(
         productNames.length,
@@ -33,7 +26,6 @@ describe('Search for products by keyword', () => {
           searchTerm.toLowerCase()
         );
       }
-
     });
 
   }

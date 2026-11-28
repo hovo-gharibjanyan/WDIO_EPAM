@@ -46,6 +46,10 @@ class CheckoutPage extends BasePage {
         return $('[data-test="payment-success-message"]');
     }
 
+    get orderConfirmation() {
+        return $('#order-confirmation');
+    }
+
     get invoiceNumber() {
         return $('#order-confirmation span');
     }
@@ -287,6 +291,10 @@ async getCheckoutDiagnostics() {
 
     /**
      * Confirm payment.
+     *
+     * NOTE: the site uses the same "finish" button twice:
+     * the 1st click (here) only validates the payment and shows a
+     * success message; the 2nd click (placeOrder) creates the order.
      */
     async confirmPayment() {
 

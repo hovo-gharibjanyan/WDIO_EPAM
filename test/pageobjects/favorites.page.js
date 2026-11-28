@@ -169,6 +169,18 @@ class FavoritesPage extends BasePage {
         }
     }
 
+    /**
+     * Precondition step: open favorites, wait until the product
+     * is listed, then remove it.
+     *
+     * @param {string} productName
+     */
+    async removeProduct(productName) {
+        await this.open();
+        await this.waitForProduct(productName);
+        await this.removeProductIfPresent(productName);
+    }
+
     // =========================
     // WAIT FOR PRODUCT
     // =========================

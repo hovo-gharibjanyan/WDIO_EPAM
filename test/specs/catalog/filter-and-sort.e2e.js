@@ -1,35 +1,16 @@
 import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
+import { getComparator } from '../../utils/comparators.js';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
 
 should();
 
-// Read data from Gherkin
 const testCases = getScenarioExamples(
   'Filter and sort products'
 );
-
-// Sorting rules
-const comparators = {
-  'ascending name': (a, b) =>
-    a.name.localeCompare(b.name, 'en', {
-      sensitivity: 'base'
-    }),
-
-  'descending name': (a, b) =>
-    b.name.localeCompare(a.name, 'en', {
-      sensitivity: 'base'
-    }),
-
-  'ascending price': (a, b) =>
-    a.price - b.price,
-
-  'descending price': (a, b) =>
-    b.price - a.price
-};
 
 describe('Filter and sort products', () => {
 
@@ -41,30 +22,14 @@ describe('Filter and sort products', () => {
 
     it(`should filter ${category} and sort by ${sortOption}`, async () => {
 
-      // 1. Open catalog
+      // Given
       await ProductsPage.open();
 
-
-      // 3. Apply category filter
+      // When (both methods check that their option is selected)
       await ProductsPage.selectCategory(category);
-
-      const selectedCheckbox =
-        await ProductsPage.getCategoryCheckbox(category);
-
-      chaiExpect(
-        await selectedCheckbox.isSelected()
-      ).to.equal(true);
-
-      // 4. Apply sorting
       await ProductsPage.selectSortOption(sortOption);
 
-      const selectedSort =
-        await ProductsPage.getSelectedSortText();
-
-      selectedSort.should.equal(sortOption);
-
-
-      // 6. Read actual product order
+      // Then the filtered products are in the expected order
       const actualProducts =
         await ProductsPage.getVisibleProductData();
 
@@ -74,22 +39,13 @@ describe('Filter and sort products', () => {
         'At least two products are needed to verify sorting'
       );
 
-      // 7. Calculate the expected order
-      const comparator = comparators[expectedOrder];
-
-      assert.isFunction(
-        comparator,
-        `Unknown expected order: ${expectedOrder}`
-      );
-
       const expectedProducts = [...actualProducts].sort(
-        comparator
+        getComparator(expectedOrder)
       );
 
-      // 8. Verify sorting
       chaiExpect(actualProducts).to.deep.equal(expectedProducts);
 
-      // 9. Collect product links after sorting
+      // And only products from the category are displayed
       const productUrls =
         await ProductsPage.getVisibleProductUrls(
           'sorting_completed'
@@ -100,9 +56,7 @@ describe('Filter and sort products', () => {
         actualProducts.length
       );
 
-      // 10. Verify category of every displayed product
       for (const url of productUrls) {
-
         await ProductDetailsPage.open(url);
 
         const actualCategory =
@@ -110,7 +64,6 @@ describe('Filter and sort products', () => {
 
         actualCategory.should.equal(category);
       }
-
     });
 
   }

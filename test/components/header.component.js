@@ -22,7 +22,23 @@ export default class Header {
         return await this.signInLink.isDisplayed();
     }
 
+    // The header always shows either "Sign in" (guest) or the user menu.
+    async waitForLoaded() {
+        await browser.waitUntil(
+            async () =>
+                (await this.signInLink.isDisplayed()) ||
+                (await this.navMenu.isDisplayed()),
+            {
+                timeout: 15000,
+                timeoutMsg: 'Header did not render'
+            }
+        );
+    }
+
     async getCartCount() {
+        // Without this wait '0' can be read before the header is rendered.
+        await this.waitForLoaded();
+
         if (!(await this.cartCounter.isExisting())) {
             return 0;
         }

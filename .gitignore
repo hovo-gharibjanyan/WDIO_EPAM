@@ -1,6 +1,9 @@
 # WebdriverIO
 .wdio/session/
 
+# Test artifacts (failure screenshots)
+test-results/
+
 # Dependencies
 node_modules/
 

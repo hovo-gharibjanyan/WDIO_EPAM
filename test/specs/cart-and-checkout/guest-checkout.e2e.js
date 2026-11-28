@@ -1,5 +1,12 @@
-
 import { assert } from 'chai';
+
+import {
+  checkoutProduct,
+  createGuest,
+  billingAddress,
+  paymentMethod,
+  invoiceNumberPattern
+} from '../../data/checkout.js';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
@@ -8,94 +15,39 @@ import CheckoutPage from '../../pageobjects/checkout.page.js';
 
 describe('Complete checkout as a guest', () => {
 
+  // Background: the user is not signed in
+  // and the basket contains an available product
   beforeEach(async () => {
-    await browser.reloadSession();
+    await ProductsPage.open();
+    await ProductsPage.openProductByName(checkoutProduct);
+
+    await ProductDetailsPage.addToCart();
+    await CartPage.header.waitForCartCount(1);
   });
 
   it('should complete checkout with Cash on Delivery', async () => {
 
-    const product = 'Combination Pliers';
-
-    // =========================
-    // STEP 1: OPEN CATALOG
-    // =========================
-
-    await ProductsPage.open();
-
-    await ProductsPage.header.signInLink.waitForDisplayed();
-
-    assert.isTrue(
-      await ProductsPage.header.isGuest(),
-      'User must not be signed in'
-    );
-
-    assert.strictEqual(
-      await CartPage.header.getCartCount(),
-      0,
-      'Cart should be empty initially'
-    );
-
-    // =========================
-    // STEP 2: ADD PRODUCT
-    // =========================
-
-    await ProductsPage.openProductByName(product);
-
-
-    await ProductDetailsPage.addToCart();
-
-    await CartPage.header.waitForCartCount(1);
-
-    // =========================
-    // STEP 3: CHECK BASKET
-    // =========================
-
+    // Given the user is on the basket page
     await CartPage.open();
 
-
+    // When
     await CartPage.proceedToCheckout();
+    await CheckoutPage.continueAsGuest(createGuest());
+    await CheckoutPage.fillBillingAddress(billingAddress);
 
-    // =========================
-    // STEP 4: GUEST DETAILS
-    // =========================
+    const invoiceNumber = await CheckoutPage.pay(paymentMethod);
 
-    await CheckoutPage.continueAsGuest({
-      email: 'qa.guest.checkout@example.com',
-      firstName: 'Test',
-      lastName: 'Customer'
-    });
-
-    // =========================
-    // STEP 5: BILLING ADDRESS
-    // =========================
-
-    await CheckoutPage.fillBillingAddress({
-      country: 'US',
-      postalCode: '10001',
-      houseNumber: '10'
-    });
-
-    // =========================
-    // STEP 6: PAYMENT
-    // =========================
-
-    const invoiceNumber =
-    await CheckoutPage.pay('cashOnDelivery');
-
-    // =========================
-    // STEP 7: ASSERTIONS
-    // =========================
-
-    assert.isNotEmpty(
+    // Then the order should be created successfully
+    assert.match(
       invoiceNumber,
-      'Order invoice number should not be empty'
+      invoiceNumberPattern,
+      'Invoice number has an unexpected format'
     );
 
-
-    console.log(
-      `Guest checkout completed. Invoice: ${invoiceNumber}`
-    );
-
+    // And an order confirmation should be displayed
+    await expect(CheckoutPage.orderConfirmation).toBeDisplayed();
+    await expect(CheckoutPage.orderConfirmation)
+      .toHaveText(expect.stringContaining(invoiceNumber));
   });
 
 });

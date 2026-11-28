@@ -1,4 +1,4 @@
-import { expect as chaiExpect } from 'chai';
+import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getUserByAlias } from '../../utils/test-users.js';
@@ -13,82 +13,54 @@ const testCases = getScenarioExamples(
     'Add a new product to favorites'
 );
 
+const expectedMessage = 'Product added to your favorites list.';
+
 describe('Add a new product to favorites', () => {
 
+    // Background: the user is signed in
     beforeEach(async () => {
-        await browser.reloadSession();
+        await LoginPage.loginAs(getUserByAlias('standard_user'));
+        await AccountPage.waitForLoginResult();
     });
 
     for (const { product } of testCases) {
 
-        it(`should add ${product} to favorites`, async () => {
+        describe(product, () => {
 
-            const user = getUserByAlias('standard_user');
-
-            await LoginPage.loginAs(user);
-            await AccountPage.waitForLoginResult();
-
-            await ProductsPage.open();
-            await ProductsPage.openProductByName(product);
-
-            await ProductDetailsPage.addToFavorites();
-
-            const successToast =
-                ProductDetailsPage.favoriteSuccessToast;
-
-            const errorToast =
-                ProductDetailsPage.favoriteErrorToast;
-
-            // Determine whether the product was added
-            // or already exists in favorites.
-            await browser.waitUntil(
-                async () =>
-                    await successToast.isDisplayed() ||
-                    await errorToast.isDisplayed(),
-                {
-                    timeout: 10000,
-                    timeoutMsg: 'No favorites notification appeared'
-                }
-            );
-
-            // Prepare the correct initial state if needed.
-            if (await errorToast.isDisplayed()) {
-
-                const errorMessage =
-                    await ProductDetailsPage.getFavoriteErrorMessage();
-
-                chaiExpect(errorMessage).to.equal(
-                    'Product already in your favorites list.'
-                );
-
-                await FavoritesPage.open();
-
-                await FavoritesPage.waitForProduct(product);
-
-                await FavoritesPage.removeProductIfPresent(product);
-
+            beforeEach(async () => {
+                // Given the product is not in the user's favorites:
+                // make sure it is there, then remove it
                 await ProductsPage.open();
                 await ProductsPage.openProductByName(product);
-
                 await ProductDetailsPage.addToFavorites();
-            }
+                await ProductDetailsPage.waitForFavoriteResult();
 
-            // Verify successful addition.
-            await successToast.waitForDisplayed({
-                timeout: 10000
+                await FavoritesPage.removeProduct(product);
+
+                // And the user is viewing the product details
+                await ProductsPage.open();
+                await ProductsPage.openProductByName(product);
             });
 
-            const message = (
-                await successToast.getText()
-            ).trim();
+            it(`should add ${product} to favorites`, async () => {
 
-            chaiExpect(message).to.equal(
-                'Product added to your favorites list.'
-            );
+                // When
+                await ProductDetailsPage.addToFavorites();
 
-            await FavoritesPage.open();
-            await FavoritesPage.waitForProduct(product);
+                // Then the success message is displayed
+                chaiExpect(
+                    await ProductDetailsPage.getFavoriteSuccessMessage()
+                ).to.equal(expectedMessage);
 
+                // And the product is added to the user's favorites
+                await FavoritesPage.open();
+                await FavoritesPage.waitForProduct(product);
+
+                assert.strictEqual(
+                    await FavoritesPage.getProductCount(product),
+                    1
+                );
+            });
         });
     }
 });

@@ -31,6 +31,16 @@ export default class SortComponent {
             timeout: 15000,
             timeoutMsg: `Sorting did not finish: ${sortOption}`
         });
+
+        // Step check: the dropdown must show the chosen option.
+        const selectedText = await this.getSelectedSortText();
+
+        if (selectedText !== sortOption) {
+            throw new Error(
+                `Expected sort option "${sortOption}" ` +
+                `but "${selectedText}" is selected`
+            );
+        }
     }
 
     async getSelectedSortText() {
@@ -114,5 +124,38 @@ export default class SortComponent {
         }
 
         return products;
+    }
+
+    /**
+     * CO₂ ratings (A–E) of the visible products, in display order.
+     * Products without a rating are skipped.
+     *
+     * @returns {Promise<string[]>}
+     */
+    async getSortedCo2Ratings() {
+        const products = await this.getVisibleCo2Ratings();
+
+        return products
+            .map(product => product.rating)
+            .filter(rating => rating !== null);
+    }
+
+    /**
+     * @param {'ascending CO₂ rating' | 'descending CO₂ rating'} expectedOrder
+     * @returns {Promise<boolean>}
+     */
+    async areCo2RatingsSorted(expectedOrder) {
+        const ratings = await this.getSortedCo2Ratings();
+
+        const direction =
+            expectedOrder === 'ascending CO₂ rating' ? 1 : -1;
+
+        const expected = [...ratings].sort(
+            (a, b) => direction * a.localeCompare(b)
+        );
+
+        return ratings.every(
+            (rating, index) => rating === expected[index]
+        );
     }
 }

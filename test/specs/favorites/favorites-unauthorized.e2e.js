@@ -1,4 +1,3 @@
-
 import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
@@ -15,42 +14,30 @@ const expectedMessage =
 
 describe('Try to add a product to favorites without signing in', () => {
 
-  beforeEach(async () => {
-    await browser.reloadSession();
-  });
-
   for (const { product } of testCases) {
 
     it(`should reject adding ${product} to favorites`, async () => {
 
-      // 1. Open catalog
+      // Given the user is not signed in
       await ProductsPage.open();
+      await expect(ProductsPage.header.signInLink).toBeDisplayed();
 
-      // 2. Verify user is not signed in
-      const signInLink = $('[data-test="nav-sign-in"]');
-
-      await signInLink.waitForDisplayed();
-
-
-      // 3. Open product details
+      // And the current product is "<product>"
       await ProductsPage.openProductByName(product);
 
-
-      // 4. Try adding product to favorites
+      // When
       await ProductDetailsPage.addToFavorites();
 
-      // 5. Verify unauthorized error
-      const actualMessage =
-        await ProductDetailsPage.getFavoriteErrorMessage();
+      // Then the unauthorized message is displayed
+      chaiExpect(
+        await ProductDetailsPage.getFavoriteErrorMessage()
+      ).to.equal(expectedMessage);
 
-      chaiExpect(actualMessage).to.equal(expectedMessage);
-
-      // 6. Verify success notification was not shown
+      // And the product is not added to favorites
       assert.isFalse(
         await ProductDetailsPage.favoriteSuccessToast.isExisting(),
         'Success notification should not appear'
       );
-
     });
 
   }

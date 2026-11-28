@@ -3,30 +3,6 @@ import BasePage from './base.page.js';
 
 class ProductDetailsPage extends BasePage {
 
-
-    /**
-     * Open product details by ID.
-     *
-     * @param {string} productId
-     */
-    async openById(productId) {
-
-        if (typeof productId !== 'string' || !productId.trim()) {
-            throw new Error('Product ID must be a non-empty string');
-        }
-
-        const path =
-            `/product/${encodeURIComponent(productId.trim())}`;
-
-        await super.open(path);
-
-        await this.productName.waitForDisplayed({
-            timeout: 10000,
-            timeoutMsg: `Product ${productId} did not load`
-        });
-    }
-
-
     // =========================
     // PRODUCT LOCATORS
     // =========================
@@ -73,6 +49,55 @@ class ProductDetailsPage extends BasePage {
 
     get favoriteSuccessToast() {
         return $('.toast-success .toast-message');
+    }
+
+    // =========================
+    // OPEN PAGE
+    // =========================
+
+    /**
+     * Open product details by ID.
+     *
+     * @param {string} productId
+     */
+    async openById(productId) {
+
+        if (typeof productId !== 'string' || !productId.trim()) {
+            throw new Error('Product ID must be a non-empty string');
+        }
+
+        const path =
+            `/product/${encodeURIComponent(productId.trim())}`;
+
+        await super.open(path);
+
+        await this.productName.waitForDisplayed({
+            timeout: 10000,
+            timeoutMsg: `Product ${productId} did not load`
+        });
+    }
+
+    /**
+     * Product ID taken from the current URL (/product/<id>).
+     *
+     * @returns {Promise<string>}
+     */
+    async getProductId() {
+        await this.productName.waitForDisplayed();
+
+        const currentUrl = await this.getCurrentUrl();
+
+        const productId = new URL(currentUrl)
+            .pathname
+            .split('/')
+            .filter(Boolean)
+            .at(-1);
+
+        if (!productId) {
+            throw new Error(`No product ID in URL: ${currentUrl}`);
+        }
+
+        return productId;
     }
 
     // =========================
@@ -271,11 +296,50 @@ class ProductDetailsPage extends BasePage {
     // =========================
 
     async addToFavorites() {
+        // A notification left over from a previous step must not be
+        // mistaken for the result of this click.
+        await this.favoriteSuccessToast.waitForDisplayed({
+            reverse: true,
+            timeout: 15000
+        });
+        await this.favoriteErrorToast.waitForDisplayed({
+            reverse: true,
+            timeout: 15000
+        });
+
         await this.addToFavoritesButton.waitForClickable({
             timeout: 10000
         });
 
         await this.addToFavoritesButton.click();
+    }
+
+    /**
+     * Wait until the site answers an "add to favorites" click
+     * with either a success or an error notification.
+     */
+    async waitForFavoriteResult() {
+        await browser.waitUntil(
+            async () =>
+                (await this.favoriteSuccessToast.isDisplayed()) ||
+                (await this.favoriteErrorToast.isDisplayed()),
+            {
+                timeout: 10000,
+                timeoutMsg: 'No favorites notification appeared'
+            }
+        );
+    }
+
+    async getFavoriteSuccessMessage() {
+        await this.favoriteSuccessToast.waitForDisplayed({
+            timeout: 10000,
+            timeoutMsg:
+                'Favorites success notification did not appear'
+        });
+
+        return await this.getTrimmedText(
+            this.favoriteSuccessToast
+        );
     }
 
     async getFavoriteErrorMessage() {

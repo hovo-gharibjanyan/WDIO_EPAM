@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+
 export const config = {
     //
     // ====================
@@ -231,8 +233,33 @@ export const config = {
      * @param {boolean} result.passed    true if test has passed, otherwise false
      * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
      */
-    // afterTest: function(test, context, { error, result, duration, passed, retries }) {
-    // },
+    // 1. Saves a screenshot for every failed test, so specs and page
+    //    objects do not need their own debug/diagnostics helpers.
+    // 2. Clears cookies and web storage so the next test starts as a
+    //    signed-out guest with an empty basket. This replaces
+    //    browser.reloadSession() (a new browser per test, much slower).
+    //    It runs AFTER a test, because WDIO runs beforeTest after the
+    //    spec's beforeEach hooks and would undo their setup (login, basket).
+    afterTest: async function (test, context, { passed }) {
+        if (!passed) {
+            const directory = './test-results/screenshots';
+            const fileName = `${test.parent} - ${test.title}`
+                .replace(/[^a-z0-9-]+/gi, '_')
+                .slice(0, 150);
+
+            mkdirSync(directory, { recursive: true });
+
+            await browser.saveScreenshot(
+                `${directory}/${fileName}-${Date.now()}.png`
+            );
+        }
+
+        await browser.deleteCookies();
+        await browser.execute(() => {
+            localStorage.clear();
+            sessionStorage.clear();
+        });
+    },
 
 
     /**

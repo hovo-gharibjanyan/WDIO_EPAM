@@ -62,5 +62,15 @@ export default class CategoryFilterComponent {
             timeoutMsg:
                 `Filtering failed for ${categoryName}`
         });
+
+        // Step check: the checkbox must end up selected.
+        await browser.waitUntil(
+            async () => await checkbox.isSelected(),
+            {
+                timeout: 5000,
+                timeoutMsg:
+                    `Category checkbox is not selected: ${categoryName}`
+            }
+        );
     }
 }

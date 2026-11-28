@@ -1,5 +1,4 @@
-
-import { assert, expect as chaiExpect, should } from 'chai';
+import { assert, should } from 'chai';
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
 import ProductsPage from '../../pageobjects/products.page.js';
@@ -17,18 +16,13 @@ describe('Filter products by category', () => {
 
     it(`should show only ${category} products`, async () => {
 
+      // Given
       await ProductsPage.open();
 
-
-      // Select category
+      // When (selectCategory also checks the checkbox is selected)
       await ProductsPage.selectCategory(category);
 
-      const selectedCheckbox =
-        await ProductsPage.getCategoryCheckbox(category);
-
-      chaiExpect(await selectedCheckbox.isSelected()).to.equal(true);
-
-      // Collect links from the filtered catalog
+      // Then
       const productUrls = await ProductsPage.getVisibleProductUrls();
 
       assert.isAbove(
@@ -37,17 +31,13 @@ describe('Filter products by category', () => {
         `No products displayed for ${category}`
       );
 
-      // Verify each product's actual category
       for (const url of productUrls) {
-
         await ProductDetailsPage.open(url);
 
-        const actualCategory =
-          await ProductDetailsPage.getCategory();
+        const actualCategory = await ProductDetailsPage.getCategory();
 
         actualCategory.should.equal(category);
       }
-
     });
 
   }
