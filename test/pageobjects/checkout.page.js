@@ -1,10 +1,19 @@
 import BasePage from './base.page.js';
+
 const PAYMENT_METHODS = {
     cashOnDelivery: 'cash-on-delivery'
 };
+
 class CheckoutPage extends BasePage {
 
-    // ELEMENTS
+    constructor() {
+        // The cart and the checkout steps share the same URL.
+        super('/checkout');
+    }
+
+    // =========================
+    // GUEST LOCATORS
+    // =========================
 
     get guestTab() {
         return $('a[href="#guest-tab"]');
@@ -30,32 +39,9 @@ class CheckoutPage extends BasePage {
         return $('[data-test="proceed-2-guest"]');
     }
 
-    get proceedAddress() {
-        return $('[data-test="proceed-3"]');
-    }
-
-    get paymentMethod() {
-        return $('[data-test="payment-method"]');
-    }
-
-    get finishButton() {
-        return $('[data-test="finish"]');
-    }
-
-    get paymentSuccessMessage() {
-        return $('[data-test="payment-success-message"]');
-    }
-
-    get orderConfirmation() {
-        return $('#order-confirmation');
-    }
-
-    get invoiceNumber() {
-        return $('#order-confirmation span');
-    }
-
-
+    // =========================
     // BILLING ADDRESS LOCATORS
+    // =========================
 
     get countryInput() {
         return $('[data-test="country"]');
@@ -89,11 +75,45 @@ class CheckoutPage extends BasePage {
         return $('[data-test="postcode-lookup-loading"]');
     }
 
+    get proceedAddress() {
+        return $('[data-test="proceed-3"]');
+    }
 
+    // =========================
+    // PAYMENT LOCATORS
+    // =========================
+
+    get paymentMethod() {
+        return $('[data-test="payment-method"]');
+    }
+
+    get finishButton() {
+        return $('[data-test="finish"]');
+    }
+
+    get paymentSuccessMessage() {
+        return $('[data-test="payment-success-message"]');
+    }
+
+    get orderConfirmation() {
+        return $('#order-confirmation');
+    }
+
+    get invoiceNumber() {
+        return $('#order-confirmation span');
+    }
+
+    // =========================
     // GUEST CHECKOUT
+    // =========================
 
+    /**
+     * @param {Object} guest
+     * @param {string} guest.email
+     * @param {string} guest.firstName
+     * @param {string} guest.lastName
+     */
     async continueAsGuest({ email, firstName, lastName }) {
-
         await this.guestTab.waitForClickable();
         await this.guestTab.click();
 
@@ -108,10 +128,6 @@ class CheckoutPage extends BasePage {
         await this.proceedGuest.click();
     }
 
-    // BILLING ADDRESS
-
-
-
     // =========================
     // BILLING ADDRESS
     // =========================
@@ -125,49 +141,30 @@ class CheckoutPage extends BasePage {
      * @param {string} address.houseNumber
      */
     async enterAddressLookupData(address) {
-
         await this.countryInput.waitForDisplayed();
+        await this.countryInput.selectByAttribute('value', address.country);
 
-        await this.countryInput.selectByAttribute(
-            'value',
-            address.country
-        );
-
-        await this.postalCodeInput.setValue(
-            address.postalCode
-        );
-
-        await this.houseNumberInput.setValue(
-            address.houseNumber
-        );
+        await this.postalCodeInput.setValue(address.postalCode);
+        await this.houseNumberInput.setValue(address.houseNumber);
     }
 
     /**
      * Wait until address fields are automatically filled.
      */
     async waitForAddressAutofill() {
-
         await browser.waitUntil(
             async () => {
-
                 if (await this.postcodeLookupError.isExisting()) {
                     throw new Error(
                         'Address lookup failed: ' +
-                        await this.postcodeLookupError.getText()
+                        await this.getTrimmedText(this.postcodeLookupError)
                     );
                 }
 
-                const loading =
-                    await this.postcodeLookupLoading.isExisting();
-
-                const street =
-                    await this.streetInput.getValue();
-
-                const city =
-                    await this.cityInput.getValue();
-
-                const state =
-                    await this.stateInput.getValue();
+                const loading = await this.postcodeLookupLoading.isExisting();
+                const street = await this.streetInput.getValue();
+                const city = await this.cityInput.getValue();
+                const state = await this.stateInput.getValue();
 
                 return (
                     !loading &&
@@ -175,12 +172,10 @@ class CheckoutPage extends BasePage {
                     city.trim() !== '' &&
                     state.trim() !== ''
                 );
-
             },
             {
                 timeout: 20000,
-                timeoutMsg:
-                    'Billing address was not filled automatically'
+                timeoutMsg: 'Billing address was not filled automatically'
             }
         );
     }
@@ -194,112 +189,38 @@ class CheckoutPage extends BasePage {
      * @param {string} address.houseNumber
      */
     async fillBillingAddress(address) {
-
         await this.enterAddressLookupData(address);
-
         await this.waitForAddressAutofill();
 
         await this.proceedAddress.waitForClickable();
-
         await this.proceedAddress.click();
     }
 
-
-
-    // DIAGNOSTICS
-
-    
-async getCheckoutDiagnostics() {
-    return await browser.execute(() => {
-
-        const confirmation = document.querySelector(
-            '#order-confirmation'
-        );
-
-        const invoice = document.querySelector(
-            '#order-confirmation span'
-        );
-
-        const paymentError = document.querySelector(
-            '[data-test="payment-error-message"]'
-        );
-
-        const paymentSuccess = document.querySelector(
-            '[data-test="payment-success-message"]'
-        );
-
-        const finishButton = document.querySelector(
-            '[data-test="finish"]'
-        );
-
-        return {
-            currentUrl: window.location.href,
-
-            confirmationExists: Boolean(confirmation),
-
-            invoiceExists: Boolean(invoice),
-
-            invoiceText:
-                invoice?.textContent?.trim() ?? null,
-
-            paymentError:
-                paymentError?.textContent?.trim() ?? null,
-
-            paymentSuccess:
-                paymentSuccess?.textContent?.trim() ?? null,
-
-            finishButtonVisible:
-                Boolean(finishButton?.getClientRects().length),
-
-            finishButtonDisabled:
-                finishButton?.disabled ?? null
-        };
-    });
-}
-
-
-    // PAYMENT
-
-
-
     // =========================
     // PAYMENT
     // =========================
 
     /**
-     * Select payment method.
-     *
-     * @param {string} method
+     * @param {string} method key of PAYMENT_METHODS
      */
     async selectPaymentMethod(method) {
-
         const paymentValue = PAYMENT_METHODS[method];
 
         if (!paymentValue) {
-            throw new Error(
-                `Unsupported payment method: ${method}`
-            );
+            throw new Error(`Unsupported payment method: ${method}`);
         }
 
         await this.paymentMethod.waitForDisplayed();
-
-        await this.paymentMethod.selectByAttribute(
-            'value',
-            paymentValue
-        );
+        await this.paymentMethod.selectByAttribute('value', paymentValue);
     }
 
     /**
-     * Confirm payment.
-     *
      * NOTE: the site uses the same "finish" button twice:
      * the 1st click (here) only validates the payment and shows a
      * success message; the 2nd click (placeOrder) creates the order.
      */
     async confirmPayment() {
-
         await this.finishButton.waitForClickable();
-
         await this.finishButton.click();
 
         await this.paymentSuccessMessage.waitForDisplayed({
@@ -309,74 +230,34 @@ async getCheckoutDiagnostics() {
     }
 
     /**
-     * Place the order and return invoice number.
+     * Place the order and return the invoice number.
      *
      * @returns {Promise<string>}
      */
-    
-async placeOrder() {
+    async placeOrder() {
+        await this.finishButton.waitForClickable();
+        await this.finishButton.click();
 
-    await this.finishButton.waitForClickable();
+        await this.invoiceNumber.waitForDisplayed({
+            timeout: 20000,
+            timeoutMsg: 'Order confirmation did not appear'
+        });
 
-    await this.finishButton.click();
-
-    await this.invoiceNumber.waitForDisplayed({
-        timeout: 20000,
-        timeoutMsg: 'Order confirmation did not appear'
-    });
-
-    const invoiceNumber = await this.getTrimmedText(
-        this.invoiceNumber
-    );
-
-    if (!invoiceNumber) {
-        throw new Error('Invoice number is empty');
+        return await this.getTrimmedText(this.invoiceNumber);
     }
 
-    return invoiceNumber;
-}
-
-
     /**
-     * Complete payment and return invoice number.
+     * Complete payment and return the invoice number.
      *
-     * @param {string} method
+     * @param {string} method key of PAYMENT_METHODS
      * @returns {Promise<string>}
      */
-    
-async pay(method) {
-    try {
+    async pay(method) {
         await this.selectPaymentMethod(method);
-
         await this.confirmPayment();
 
         return await this.placeOrder();
-
-    } catch (error) {
-
-        try {
-            const diagnostics =
-                await this.getCheckoutDiagnostics();
-
-            console.error(
-                'CHECKOUT DIAGNOSTICS:',
-                JSON.stringify(diagnostics, null, 2)
-            );
-
-        } catch (diagnosticError) {
-            console.error(
-                'Could not collect checkout diagnostics:',
-                diagnosticError.message
-            );
-        }
-
-        throw error;
     }
-}
-
-
-
-
 }
 
 export default new CheckoutPage();

@@ -2,6 +2,7 @@ import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getComparator } from '../../utils/comparators.js';
+import { STATE } from '../../utils/catalog-states.js';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
@@ -47,9 +48,7 @@ describe('Filter and sort products', () => {
 
       // And only products from the category are displayed
       const productUrls =
-        await ProductsPage.getVisibleProductUrls(
-          'sorting_completed'
-        );
+        await ProductsPage.getVisibleProductUrls(STATE.SORT);
 
       assert.strictEqual(
         productUrls.length,

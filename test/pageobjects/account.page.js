@@ -79,10 +79,6 @@ class AccountPage extends BasePage {
             `Auth token present: ${hasAuthToken}`
         );
     }
-
-    async getFullName() {
-        return await this.header.getUserName();
-    }
 }
 
 export default new AccountPage();

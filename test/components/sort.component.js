@@ -1,4 +1,18 @@
-export default class SortComponent {
+import BaseComponent from './base.component.js';
+import { STATE, getStateContainer } from '../utils/catalog-states.js';
+
+// Visible option text (used in the feature files) -> stable option value.
+// Selecting by value does not break when the label text changes.
+const SORT_OPTIONS = {
+    'Name (A - Z)': 'name,asc',
+    'Name (Z - A)': 'name,desc',
+    'Price (High - Low)': 'price,desc',
+    'Price (Low - High)': 'price,asc',
+    'CO₂ Rating (A - E)': 'co2_rating,asc',
+    'CO₂ Rating (E - A)': 'co2_rating,desc'
+};
+
+export default class SortComponent extends BaseComponent {
 
     // =========================
     // LOCATORS
@@ -9,23 +23,22 @@ export default class SortComponent {
     }
 
     get sortingCompleted() {
-        return $('[data-test="sorting_completed"]');
+        return getStateContainer(STATE.SORT);
     }
 
     // =========================
     // SORT ACTIONS
     // =========================
 
-    async getSelectedSortValue() {
-        return await this.sortSelect.getValue();
-    }
-
     async selectSortOption(sortOption) {
-        await this.sortSelect.waitForDisplayed();
+        const value = SORT_OPTIONS[sortOption];
 
-        await this.sortSelect.selectByVisibleText(
-            sortOption
-        );
+        if (!value) {
+            throw new Error(`Unknown sort option: ${sortOption}`);
+        }
+
+        await this.sortSelect.waitForDisplayed();
+        await this.sortSelect.selectByAttribute('value', value);
 
         await this.sortingCompleted.waitForDisplayed({
             timeout: 15000,
@@ -44,11 +57,9 @@ export default class SortComponent {
     }
 
     async getSelectedSortText() {
-        const option = await this.sortSelect.$(
-            'option:checked'
+        return await this.getTrimmedText(
+            this.sortSelect.$('option:checked')
         );
-
-        return (await option.getText()).trim();
     }
 
     // =========================
@@ -56,31 +67,21 @@ export default class SortComponent {
     // =========================
 
     async getVisibleProductData() {
-        const cards = await this.sortingCompleted.$$(
-            'a[data-test^="product-"]'
-        );
-
+        const cards = await this.getCards(this.sortingCompleted);
         const products = [];
 
         for (const card of cards) {
-            const name = (
-                await card.$(
-                    '[data-test="product-name"]'
-                ).getText()
-            ).trim();
+            const name = await this.getCardName(card);
 
-            const priceText = await card.$(
-                '[data-test="product-price"]'
-            ).getText();
+            const priceText = await card
+                .$('[data-test="product-price"]')
+                .getText();
 
-            const price = Number(
-                priceText.replace(/[^0-9.]/g, '')
-            );
+            // Keep digits and the decimal point only: "$1,299.00" -> 1299.00
+            const price = Number(priceText.replace(/[^0-9.]/g, ''));
 
             if (!Number.isFinite(price)) {
-                throw new Error(
-                    `Invalid price for "${name}"`
-                );
+                throw new Error(`Invalid price for "${name}"`);
             }
 
             products.push({ name, price });
@@ -93,39 +94,6 @@ export default class SortComponent {
     // CO2 RATINGS
     // =========================
 
-    async getVisibleCo2Ratings() {
-        const cards = await this.sortingCompleted.$$(
-            'a[data-test^="product-"]'
-        );
-
-        const products = [];
-
-        for (const card of cards) {
-            const name = (
-                await card.$(
-                    '[data-test="product-name"]'
-                ).getText()
-            ).trim();
-
-            const ratingElement = await card.$(
-                '[data-test="co2-rating-badge"] ' +
-                '.co2-letter.active'
-            );
-
-            let rating = null;
-
-            if (await ratingElement.isExisting()) {
-                rating = (
-                    await ratingElement.getText()
-                ).trim();
-            }
-
-            products.push({ name, rating });
-        }
-
-        return products;
-    }
-
     /**
      * CO₂ ratings (A–E) of the visible products, in display order.
      * Products without a rating are skipped.
@@ -133,11 +101,20 @@ export default class SortComponent {
      * @returns {Promise<string[]>}
      */
     async getSortedCo2Ratings() {
-        const products = await this.getVisibleCo2Ratings();
+        const cards = await this.getCards(this.sortingCompleted);
+        const ratings = [];
 
-        return products
-            .map(product => product.rating)
-            .filter(rating => rating !== null);
+        for (const card of cards) {
+            const ratingElement = await card.$(
+                '[data-test="co2-rating-badge"] .co2-letter.active'
+            );
+
+            if (await ratingElement.isExisting()) {
+                ratings.push(await this.getTrimmedText(ratingElement));
+            }
+        }
+
+        return ratings;
     }
 
     /**

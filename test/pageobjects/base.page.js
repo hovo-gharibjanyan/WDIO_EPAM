@@ -1,4 +1,5 @@
 import Header from '../components/header.component.js';
+import { getTrimmedText } from '../utils/element-text.js';
 
 export default class BasePage {
 
@@ -16,6 +17,6 @@ export default class BasePage {
     }
 
     async getTrimmedText(element) {
-        return (await element.getText()).trim();
+        return await getTrimmedText(element);
     }
 }

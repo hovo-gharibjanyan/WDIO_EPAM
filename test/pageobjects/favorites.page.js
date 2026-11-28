@@ -4,9 +4,6 @@ class FavoritesPage extends BasePage {
 
     constructor() {
         super('/account/favorites');
-
-        this.apiUrl =
-            'https://api.practicesoftwaretesting.com';
     }
 
     // =========================
@@ -17,82 +14,14 @@ class FavoritesPage extends BasePage {
         return $('[data-test="page-title"]');
     }
 
-    // =========================
-    // API HELPERS
-    // =========================
-
-    async getExpectedFavoriteNames(spy) {
-
-        await spy.waitForResponse({
-            timeout: 15000
-        });
-
-        const rawBody = spy.calls.at(-1)?.body;
-
-        const favorites =
-            typeof rawBody === 'string'
-                ? JSON.parse(rawBody)
-                : rawBody;
-
-        if (!Array.isArray(favorites)) {
-            throw new Error(
-                `Invalid favorites API response: ${
-                    JSON.stringify(rawBody)
-                }`
-            );
-        }
-
-        return favorites
-            .map(item => item.product.name.trim())
-            .sort();
-    }
-
-    // =========================
-    // UI HELPERS
-    // =========================
-
-    async getVisibleFavoriteNames() {
-
-        const elements = await $$(
-            '[data-test^="favorite-"] ' +
-            '[data-test="product-name"]'
-        );
-
-        const names = [];
-
-        for (const element of elements) {
-            names.push(
-                await this.getTrimmedText(element)
-            );
-        }
-
-        return names.sort();
-    }
-
-    async waitForFavoritesToMatch(expectedNames) {
-
-        await browser.waitUntil(
-            async () => {
-
-                const actualNames =
-                    await this.getVisibleFavoriteNames();
-
-                return JSON.stringify(actualNames) ===
-                    JSON.stringify(expectedNames);
-            },
-            {
-                timeout: 15000,
-                timeoutMsg:
-                    'Favorites UI did not finish loading'
-            }
-        );
+    get favoriteCards() {
+        return $$('[data-test^="favorite-"]');
     }
 
     // =========================
     // OPEN PAGE
     // =========================
 
-    
     async open() {
         await super.open();
 
@@ -106,15 +35,9 @@ class FavoritesPage extends BasePage {
     // =========================
 
     async getProductCards(productName) {
-
-        const cards = await $$(
-            '[data-test^="favorite-"]'
-        );
-
         const matches = [];
 
-        for (const card of cards) {
-
+        for (const card of await this.favoriteCards) {
             const name = await this.getTrimmedText(
                 card.$('[data-test="product-name"]')
             );
@@ -128,11 +51,17 @@ class FavoritesPage extends BasePage {
     }
 
     async getProductCount(productName) {
+        return (await this.getProductCards(productName)).length;
+    }
 
-        const cards =
-            await this.getProductCards(productName);
-
-        return cards.length;
+    async waitForProduct(productName) {
+        await browser.waitUntil(
+            async () => (await this.getProductCount(productName)) === 1,
+            {
+                timeout: 15000,
+                timeoutMsg: `${productName} was not found in favorites`
+            }
+        );
     }
 
     // =========================
@@ -140,32 +69,23 @@ class FavoritesPage extends BasePage {
     // =========================
 
     async removeProductIfPresent(productName) {
-
-        let cards =
-            await this.getProductCards(productName);
+        let cards = await this.getProductCards(productName);
 
         while (cards.length > 0) {
-
             const previousCount = cards.length;
 
-            await cards[0]
-                .$('[data-test="delete"]')
-                .click();
+            await cards[0].$('[data-test="delete"]').click();
 
             await browser.waitUntil(
                 async () =>
-                    (await this.getProductCount(
-                        productName
-                    )) < previousCount,
+                    (await this.getProductCount(productName)) < previousCount,
                 {
                     timeout: 15000,
-                    timeoutMsg:
-                        `Could not remove ${productName} from favorites`
+                    timeoutMsg: `Could not remove ${productName} from favorites`
                 }
             );
 
-            cards =
-                await this.getProductCards(productName);
+            cards = await this.getProductCards(productName);
         }
     }
 
@@ -179,25 +99,6 @@ class FavoritesPage extends BasePage {
         await this.open();
         await this.waitForProduct(productName);
         await this.removeProductIfPresent(productName);
-    }
-
-    // =========================
-    // WAIT FOR PRODUCT
-    // =========================
-
-    async waitForProduct(productName) {
-
-        await browser.waitUntil(
-            async () =>
-                (await this.getProductCount(
-                    productName
-                )) === 1,
-            {
-                timeout: 15000,
-                timeoutMsg:
-                    `${productName} was not found in favorites`
-            }
-        );
     }
 }
 

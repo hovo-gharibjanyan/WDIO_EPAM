@@ -2,7 +2,8 @@ import BasePage from './base.page.js';
 import SearchComponent from '../components/search.component.js';
 import SortComponent from '../components/sort.component.js';
 import CategoryFilterComponent from '../components/category-filter.component.js';
-import PaginationComponent from '../components/pagination.component.js';
+import { PRODUCT_CARD, PRODUCT_NAME } from '../components/base.component.js';
+import { STATE, getStateContainer } from '../utils/catalog-states.js';
 
 class ProductsPage extends BasePage {
 
@@ -12,7 +13,6 @@ class ProductsPage extends BasePage {
         this.sort = new SortComponent();
         this.search = new SearchComponent();
         this.categoryFilter = new CategoryFilterComponent();
-        this.pagination = new PaginationComponent(this.sort);
     }
 
     // =========================
@@ -20,11 +20,11 @@ class ProductsPage extends BasePage {
     // =========================
 
     get productCards() {
-        return $$('a[data-test^="product-"]');
+        return $$(PRODUCT_CARD);
     }
 
     get productNames() {
-        return $$('[data-test="product-name"]');
+        return $$(PRODUCT_NAME);
     }
 
     // =========================
@@ -83,10 +83,6 @@ class ProductsPage extends BasePage {
         return await this.search.searchFor(searchTerm);
     }
 
-    async getSearchTerm() {
-        return await this.search.getSearchTerm();
-    }
-
     async getVisibleProductNames() {
         return await this.search.getVisibleProductNames();
     }
@@ -95,24 +91,12 @@ class ProductsPage extends BasePage {
     // SORT
     // =========================
 
-    async getSelectedSortValue() {
-        return await this.sort.getSelectedSortValue();
-    }
-
     async selectSortOption(sortOption) {
         return await this.sort.selectSortOption(sortOption);
     }
 
-    async getSelectedSortText() {
-        return await this.sort.getSelectedSortText();
-    }
-
     async getVisibleProductData() {
         return await this.sort.getVisibleProductData();
-    }
-
-    async getVisibleCo2Ratings() {
-        return await this.sort.getVisibleCo2Ratings();
     }
 
     async getSortedCo2Ratings() {
@@ -124,46 +108,24 @@ class ProductsPage extends BasePage {
     }
 
     // =========================
-    // PAGINATION
-    // =========================
-
-    async getAllCo2Ratings() {
-        return await this.pagination.getAllCo2Ratings();
-    }
-
-    async getTotalPages() {
-        return await this.pagination.getTotalPages();
-    }
-
-    async goToPage(pageNumber) {
-        return await this.pagination.goToPage(pageNumber);
-    }
-
-    // =========================
     // CATEGORY FILTER
     // =========================
 
-    async getCategoryCheckbox(categoryName) {
-        return await this.categoryFilter.getCategoryCheckbox(
-            categoryName
-        );
-    }
-
     async selectCategory(categoryName) {
-        return await this.categoryFilter.selectCategory(
-            categoryName
-        );
+        return await this.categoryFilter.selectCategory(categoryName);
     }
 
     // =========================
     // PRODUCT LINKS
     // =========================
 
-    async getVisibleProductUrls(state = 'filter_completed') {
-        const cards = await $$(
-            `[data-test="${state}"] a[data-test^="product-"]`
-        );
-
+    /**
+     * Absolute links of the product cards in the given grid state.
+     *
+     * @param {string} state one of STATE (default: STATE.FILTER)
+     */
+    async getVisibleProductUrls(state = STATE.FILTER) {
+        const cards = await getStateContainer(state).$$(PRODUCT_CARD);
         const currentUrl = await browser.getUrl();
         const urls = [];
 

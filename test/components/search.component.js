@@ -1,4 +1,7 @@
-export default class SearchComponent {
+import BaseComponent from './base.component.js';
+import { STATE, getStateContainer } from '../utils/catalog-states.js';
+
+export default class SearchComponent extends BaseComponent {
 
     // =========================
     // LOCATORS
@@ -13,7 +16,7 @@ export default class SearchComponent {
     }
 
     get searchCompleted() {
-        return $('[data-test="search_completed"]');
+        return getStateContainer(STATE.SEARCH);
     }
 
     get searchTermLabel() {
@@ -26,36 +29,37 @@ export default class SearchComponent {
 
     async searchFor(searchTerm) {
         await this.searchInput.waitForDisplayed();
-
         await this.searchInput.setValue(searchTerm);
-
         await this.searchButton.click();
 
         await this.searchCompleted.waitForDisplayed({
             timeout: 15000,
             timeoutMsg: `Search did not complete for "${searchTerm}"`
         });
+
+        // Make sure the results belong to THIS search term,
+        // not to a previous one.
+        await browser.waitUntil(
+            async () =>
+                (await this.searchTermLabel.isExisting()) &&
+                (await this.getTrimmedText(this.searchTermLabel)) === searchTerm,
+            {
+                timeout: 15000,
+                timeoutMsg: `Search label did not change to "${searchTerm}"`
+            }
+        );
     }
 
     // =========================
     // DATA
     // =========================
 
-    async getSearchTerm() {
-        return (await this.searchTermLabel.getText()).trim();
-    }
-
     async getVisibleProductNames() {
-        const elements = await this.searchCompleted.$$(
-            '[data-test="product-name"]'
-        );
-
+        const cards = await this.getCards(this.searchCompleted);
         const names = [];
 
-        for (const element of elements) {
-            names.push(
-                (await element.getText()).trim()
-            );
+        for (const card of cards) {
+            names.push(await this.getCardName(card));
         }
 
         return names;

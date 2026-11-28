@@ -33,7 +33,7 @@ The framework automates the Module 2 scenarios covering:
 | Additional smoke checks | 2 |
 | **Total** | **35** |
 
-**Latest recorded local full-suite result:** 13 spec files passed, with 35 passing checks. This describes a local run, not a CI guarantee.
+**Latest recorded local full-suite result:** 12 spec files passed, with 35 passing checks. This describes a local run, not a CI guarantee.
 
 ## Project structure
 
@@ -47,11 +47,15 @@ WDIO_EPAM/
 │
 ├── test/
 │   ├── components/
+│   │   ├── base.component.js
 │   │   ├── header.component.js
 │   │   ├── search.component.js
 │   │   ├── sort.component.js
-│   │   ├── category-filter.component.js
-│   │   └── pagination.component.js
+│   │   └── category-filter.component.js
+│   │
+│   ├── data/
+│   │   ├── checkout.js
+│   │   └── search.json
 │   │
 │   ├── pageobjects/
 │   │   ├── base.page.js
@@ -71,6 +75,9 @@ WDIO_EPAM/
 │   │   └── favorites/
 │   │
 │   └── utils/
+│       ├── catalog-states.js
+│       ├── comparators.js
+│       ├── element-text.js
 │       ├── feature-data.js
 │       └── test-users.js
 │

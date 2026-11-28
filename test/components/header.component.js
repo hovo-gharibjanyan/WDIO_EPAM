@@ -1,4 +1,10 @@
-export default class Header {
+import BaseComponent from './base.component.js';
+
+export default class Header extends BaseComponent {
+
+    // =========================
+    // LOCATORS
+    // =========================
 
     get navMenu() {
         return $('[data-test="nav-menu"]');
@@ -12,15 +18,9 @@ export default class Header {
         return $('[data-test="cart-quantity"]');
     }
 
-    async getUserName() {
-        await this.navMenu.waitForDisplayed();
-
-        return (await this.navMenu.getText()).trim();
-    }
-
-    async isGuest() {
-        return await this.signInLink.isDisplayed();
-    }
+    // =========================
+    // STATE
+    // =========================
 
     // The header always shows either "Sign in" (guest) or the user menu.
     async waitForLoaded() {
@@ -35,6 +35,10 @@ export default class Header {
         );
     }
 
+    // =========================
+    // CART COUNTER
+    // =========================
+
     async getCartCount() {
         // Without this wait '0' can be read before the header is rendered.
         await this.waitForLoaded();
@@ -43,19 +47,15 @@ export default class Header {
             return 0;
         }
 
-        return Number(
-            (await this.cartCounter.getText()).trim()
-        );
+        return Number(await this.getTrimmedText(this.cartCounter));
     }
 
     async waitForCartCount(expectedCount) {
         await browser.waitUntil(
-            async () =>
-                (await this.getCartCount()) === expectedCount,
+            async () => (await this.getCartCount()) === expectedCount,
             {
                 timeout: 15000,
-                timeoutMsg:
-                    `Cart counter did not become ${expectedCount}`
+                timeoutMsg: `Cart counter did not become ${expectedCount}`
             }
         );
     }

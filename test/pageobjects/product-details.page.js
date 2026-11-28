@@ -1,4 +1,3 @@
-
 import BasePage from './base.page.js';
 
 class ProductDetailsPage extends BasePage {
@@ -104,15 +103,6 @@ class ProductDetailsPage extends BasePage {
     // PRODUCT INFORMATION
     // =========================
 
-    async isDisplayed() {
-        await this.productName.waitForDisplayed({
-            timeout: 10000,
-            timeoutMsg: 'Product details page did not load'
-        });
-
-        return await this.productName.isDisplayed();
-    }
-
     async getName() {
         await this.productName.waitForDisplayed();
 
@@ -160,95 +150,15 @@ class ProductDetailsPage extends BasePage {
     }
 
     async waitForPurchaseAvailability() {
-        try {
-            await browser.waitUntil(
-                async () =>
-                    await this.isAvailableForPurchase(),
-                {
-                    timeout: 10000,
-                    timeoutMsg:
-                        'Purchase controls remained disabled'
-                }
-            );
-        } catch (error) {
-            await this.debugPurchaseControls();
-
-            throw new Error(
-                'Product is not available for purchase. ' +
-                'Quantity input or Add to cart button ' +
-                'remained disabled. ' +
-                error.message
-            );
-        }
-    }
-
-    // =========================
-    // DIAGNOSTICS
-    // =========================
-
-    async debugPurchaseControls() {
-        const info = await browser.execute(() => {
-
-            const button = document.querySelector(
-                '[data-test="add-to-cart"]'
-            );
-
-            const quantity = document.querySelector(
-                '[data-test="quantity"]'
-            );
-
-            if (!button) {
-                return {
-                    url: window.location.href,
-                    error: 'Add to cart button not found'
-                };
+        await browser.waitUntil(
+            async () => await this.isAvailableForPurchase(),
+            {
+                timeout: 10000,
+                timeoutMsg:
+                    'Product is not available for purchase: quantity ' +
+                    'input or Add to cart button remained disabled'
             }
-
-            const rect = button.getBoundingClientRect();
-
-            const x = rect.left + rect.width / 2;
-            const y = rect.top + rect.height / 2;
-
-            const coveringElement =
-                document.elementFromPoint(x, y);
-
-            return {
-                url: window.location.href,
-
-                buttonDisabled: button.disabled,
-
-                buttonText:
-                    button.textContent.trim(),
-
-                buttonVisible:
-                    rect.width > 0 &&
-                    rect.height > 0,
-
-                pointerEvents:
-                    getComputedStyle(button).pointerEvents,
-
-                quantityDisabled:
-                    quantity?.disabled ?? null,
-
-                quantityReadOnly:
-                    quantity?.readOnly ?? null,
-
-                elementAtButtonCenter:
-                    coveringElement?.outerHTML.slice(0, 400)
-                    ?? null,
-
-                buttonReceivesClick:
-                    button === coveringElement ||
-                    button.contains(coveringElement)
-            };
-        });
-
-        console.log(
-            'PURCHASE DIAGNOSTICS:',
-            JSON.stringify(info, null, 2)
         );
-
-        return info;
     }
 
     // =========================
@@ -274,21 +184,11 @@ class ProductDetailsPage extends BasePage {
 
         await this.waitForPurchaseAvailability();
 
-        try {
-            await this.addToCartButton.waitForClickable({
-                timeout: 10000
-            });
+        await this.addToCartButton.waitForClickable({
+            timeout: 10000
+        });
 
-            await this.addToCartButton.click();
-
-        } catch (error) {
-            await this.debugPurchaseControls();
-
-            throw new Error(
-                'Could not click Add to cart. ' +
-                error.message
-            );
-        }
+        await this.addToCartButton.click();
     }
 
     // =========================
