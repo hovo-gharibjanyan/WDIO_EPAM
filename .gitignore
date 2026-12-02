@@ -1,6 +1,9 @@
 # WebdriverIO
 .wdio/session/
 
+# Test artifacts (failure screenshots)
+test-results/
+
 # Dependencies
 node_modules/
 
@@ -9,4 +12,4 @@ node_modules/
 .env.*
 
 # AI agents
-agents/
+.agents/

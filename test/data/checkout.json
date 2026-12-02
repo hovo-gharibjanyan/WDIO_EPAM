@@ -1,0 +1,16 @@
+{
+    "product": "Combination Pliers",
+    "guest": {
+        "emailPrefix": "qa",
+        "emailDomain": "example.com",
+        "firstName": "Test",
+        "lastName": "Customer"
+    },
+    "billingAddress": {
+        "country": "US",
+        "postalCode": "10001",
+        "houseNumber": "10"
+    },
+    "paymentMethod": "cashOnDelivery",
+    "invoiceNumberPattern": "^INV-\\d+$"
+}
