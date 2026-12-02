@@ -42,6 +42,8 @@ describe('Add a product to the basket @regression', () => {
                 await ProductDetailsPage.addToCart();
 
                 // Then the basket counter should display "<expectedCount>"
+                // (the badge does not exist until the first product is added)
+                await expect(CartPage.header.cartCounter).toBeDisplayed();
                 await expect(CartPage.header.cartCounter)
                     .toHaveText(expectedCount);
 
