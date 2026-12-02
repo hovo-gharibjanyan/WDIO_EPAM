@@ -15,7 +15,7 @@ const co2TestCases = allCases.filter(({ expectedOrder }) =>
     expectedOrder.includes('CO₂ rating')
 );
 
-describe('Sort products', () => {
+describe('Sort products @regression', () => {
 
     for (const { sortOption, expectedOrder } of testCases) {
 
@@ -43,7 +43,7 @@ describe('Sort products', () => {
 
 });
 
-describe('Sort products by CO₂ rating', () => {
+describe('Sort products by CO₂ rating @regression', () => {
 
     for (const { sortOption, expectedOrder } of co2TestCases) {
 

@@ -1,16 +1,9 @@
 import BaseComponent from './base.component.js';
 import { STATE, getStateContainer } from '../utils/catalog-states.js';
-
+import { parsePrice } from '../utils/price.js';
 // Visible option text (used in the feature files) -> stable option value.
 // Selecting by value does not break when the label text changes.
-const SORT_OPTIONS = {
-    'Name (A - Z)': 'name,asc',
-    'Name (Z - A)': 'name,desc',
-    'Price (High - Low)': 'price,desc',
-    'Price (Low - High)': 'price,asc',
-    'CO₂ Rating (A - E)': 'co2_rating,asc',
-    'CO₂ Rating (E - A)': 'co2_rating,desc'
-};
+import SORT_OPTIONS from '../data/sort-options.json' with { type: 'json' };
 
 export default class SortComponent extends BaseComponent {
 
@@ -77,14 +70,7 @@ export default class SortComponent extends BaseComponent {
                 .$('[data-test="product-price"]')
                 .getText();
 
-            // Keep digits and the decimal point only: "$1,299.00" -> 1299.00
-            const price = Number(priceText.replace(/[^0-9.]/g, ''));
-
-            if (!Number.isFinite(price)) {
-                throw new Error(`Invalid price for "${name}"`);
-            }
-
-            products.push({ name, price });
+            products.push({ name, price: parsePrice(priceText) });
         }
 
         return products;

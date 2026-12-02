@@ -2,7 +2,7 @@ import { expect as chaiExpect } from 'chai';
 
 import ProductsPage from '../../pageobjects/products.page.js';
 
-describe('[smoke] Home page', () => {
+describe('Home page @smoke @regression', () => {
 
   beforeEach(async () => {
     await ProductsPage.open();

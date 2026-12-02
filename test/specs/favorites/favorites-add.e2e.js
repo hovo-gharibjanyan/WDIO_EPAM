@@ -2,6 +2,7 @@ import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getUserByAlias } from '../../utils/test-users.js';
+import { removeFavorite } from '../../utils/favorites-api.js';
 
 import LoginPage from '../../pageobjects/login.page.js';
 import AccountPage from '../../pageobjects/account.page.js';
@@ -15,7 +16,7 @@ const testCases = getScenarioExamples(
 
 const expectedMessage = 'Product added to your favorites list.';
 
-describe('Add a new product to favorites', () => {
+describe('Add a new product to favorites @regression', () => {
 
     // Background: the user is signed in
     beforeEach(async () => {
@@ -35,11 +36,16 @@ describe('Add a new product to favorites', () => {
                 await ProductDetailsPage.addToFavorites();
                 await ProductDetailsPage.waitForFavoriteResult();
 
-                await FavoritesPage.removeProduct(product);
+                await FavoritesPage.openAndRemoveProductIfPresent(product);
 
                 // And the user is viewing the product details
                 await ProductsPage.open();
                 await ProductsPage.openProductByName(product);
+            });
+
+            // Leave the account without the product added by this test
+            afterEach(async () => {
+                await removeFavorite(getUserByAlias('standard_user'), product);
             });
 
             it(`should add ${product} to favorites`, async () => {

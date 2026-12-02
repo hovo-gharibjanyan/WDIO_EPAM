@@ -1,4 +1,5 @@
 import BasePage from './base.page.js';
+import { xpathLiteral } from '../utils/xpath.js';
 
 class FavoritesPage extends BasePage {
 
@@ -12,10 +13,6 @@ class FavoritesPage extends BasePage {
 
     get pageTitle() {
         return $('[data-test="page-title"]');
-    }
-
-    get favoriteCards() {
-        return $$('[data-test^="favorite-"]');
     }
 
     // =========================
@@ -35,19 +32,11 @@ class FavoritesPage extends BasePage {
     // =========================
 
     async getProductCards(productName) {
-        const matches = [];
-
-        for (const card of await this.favoriteCards) {
-            const name = await this.getTrimmedText(
-                card.$('[data-test="product-name"]')
-            );
-
-            if (name === productName) {
-                matches.push(card);
-            }
-        }
-
-        return matches;
+        return await $$(
+            "//*[starts-with(@data-test,'favorite-')]" +
+            "[.//*[@data-test='product-name' and " +
+            `normalize-space()=${xpathLiteral(productName)}]]`
+        );
     }
 
     async getProductCount(productName) {
@@ -90,14 +79,20 @@ class FavoritesPage extends BasePage {
     }
 
     /**
-     * Precondition step: open favorites, wait until the product
-     * is listed, then remove it.
+     * Open the favorites page and remove the product.
+     * Does nothing if the product does not show up in the list.
      *
      * @param {string} productName
      */
-    async removeProduct(productName) {
+    async openAndRemoveProductIfPresent(productName) {
         await this.open();
-        await this.waitForProduct(productName);
+
+        try {
+            await this.waitForProduct(productName);
+        } catch {
+            return;
+        }
+
         await this.removeProductIfPresent(productName);
     }
 }

@@ -1,4 +1,5 @@
 import BasePage from './base.page.js';
+import { parsePrice } from '../utils/price.js';
 
 class ProductDetailsPage extends BasePage {
 
@@ -109,14 +110,13 @@ class ProductDetailsPage extends BasePage {
         return await this.getTrimmedText(this.productName);
     }
 
+    /**
+     * @returns {Promise<number>}
+     */
     async getPrice() {
         await this.productPrice.waitForDisplayed();
 
-        const price = await this.getTrimmedText(
-            this.productPrice
-        );
-
-        return `$${price}`;
+        return parsePrice(await this.getTrimmedText(this.productPrice));
     }
 
     async getCategory() {

@@ -2,6 +2,7 @@ import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 import { getUserByAlias } from '../../utils/test-users.js';
+import { removeFavorite } from '../../utils/favorites-api.js';
 
 import LoginPage from '../../pageobjects/login.page.js';
 import AccountPage from '../../pageobjects/account.page.js';
@@ -15,7 +16,7 @@ const testCases = getScenarioExamples(
 
 const expectedError = 'Product already in your favorites list.';
 
-describe('Add a product that is already in favorites', () => {
+describe('Add a product that is already in favorites @regression', () => {
 
     // Background: the user is signed in
     beforeEach(async () => {
@@ -36,6 +37,11 @@ describe('Add a product that is already in favorites', () => {
 
                 await ProductDetailsPage.addToFavorites();
                 await ProductDetailsPage.waitForFavoriteResult();
+            });
+
+            // Leave the account without the product added by this test
+            afterEach(async () => {
+                await removeFavorite(getUserByAlias('standard_user'), product);
             });
 
             it(`should prevent duplicate favorite: ${product}`, async () => {

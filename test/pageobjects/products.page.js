@@ -2,8 +2,9 @@ import BasePage from './base.page.js';
 import SearchComponent from '../components/search.component.js';
 import SortComponent from '../components/sort.component.js';
 import CategoryFilterComponent from '../components/category-filter.component.js';
-import { PRODUCT_CARD, PRODUCT_NAME } from '../components/base.component.js';
+import { PRODUCT_CARD } from '../components/base.component.js';
 import { STATE, getStateContainer } from '../utils/catalog-states.js';
+import { xpathLiteral } from '../utils/xpath.js';
 
 class ProductsPage extends BasePage {
 
@@ -23,23 +24,9 @@ class ProductsPage extends BasePage {
         return $$(PRODUCT_CARD);
     }
 
-    get productNames() {
-        return $$(PRODUCT_NAME);
-    }
-
     // =========================
     // PAGE STATE
     // =========================
-
-    async waitForProducts() {
-        await browser.waitUntil(
-            async () => (await this.productNames).length > 0,
-            {
-                timeout: 15000,
-                timeoutMsg: 'Products did not load'
-            }
-        );
-    }
 
     /**
      * The page counts as displayed when the product grid
@@ -63,16 +50,16 @@ class ProductsPage extends BasePage {
     // =========================
 
     async openProductByName(productName) {
-        await this.waitForProducts();
+        const link = await $(
+            '//a[.//*[@data-test="product-name"]' +
+            `[normalize-space()=${xpathLiteral(productName)}]]`
+        );
 
-        for (const element of await this.productNames) {
-            if ((await this.getTrimmedText(element)) === productName) {
-                await element.click();
-                return;
-            }
-        }
-
-        throw new Error(`Product not found: ${productName}`);
+        await link.waitForClickable({
+            timeout: 15000,
+            timeoutMsg: `Product not found: ${productName}`
+        });
+        await link.click();
     }
 
     // =========================

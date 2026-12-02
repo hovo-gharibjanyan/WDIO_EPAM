@@ -1,9 +1,4 @@
 import BasePage from './base.page.js';
-import ProductsPage from './products.page.js';
-import ProductDetailsPage from './product-details.page.js';
-
-// Product used only to prepare the basket; not part of the test data.
-const SEED_PRODUCT = 'Bolt Cutters';
 
 class CartPage extends BasePage {
 
@@ -15,33 +10,50 @@ class CartPage extends BasePage {
     // LOCATORS
     // =========================
 
+    get productTitles() {
+        return $$('[data-test="product-title"]');
+    }
+
+    get productQuantities() {
+        return $$('[data-test="product-quantity"]');
+    }
+
     get proceedButton() {
         return $('[data-test="proceed-1"]');
     }
 
     // =========================
-    // ACTIONS
+    // DATA
     // =========================
 
     /**
-     * Precondition step: put `count` items into the basket and
-     * return to the products page. Does nothing for count 0.
+     * Basket lines as shown on the page.
      *
-     * @param {number} count
+     * @returns {Promise<Array<{ name: string, quantity: number }>>}
      */
-    async seedCart(count) {
-        if (count === 0) {
-            return;
+    async getLines() {
+        await browser.waitUntil(
+            async () => (await this.productTitles.length) > 0,
+            { timeout: 15000, timeoutMsg: 'Basket lines did not load' }
+        );
+
+        const titles = await this.productTitles;
+        const quantities = await this.productQuantities;
+        const lines = [];
+
+        for (let index = 0; index < await titles.length; index++) {
+            lines.push({
+                name: await this.getTrimmedText(titles[index]),
+                quantity: Number(await quantities[index].getValue())
+            });
         }
 
-        await ProductsPage.open();
-        await ProductsPage.openProductByName(SEED_PRODUCT);
-
-        await ProductDetailsPage.setQuantity(count);
-        await ProductDetailsPage.addToCart();
-
-        await this.header.waitForCartCount(count);
+        return lines;
     }
+
+    // =========================
+    // ACTIONS
+    // =========================
 
     async proceedToCheckout() {
         await this.proceedButton.waitForClickable();

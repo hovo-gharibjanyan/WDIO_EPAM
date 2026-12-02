@@ -10,7 +10,7 @@ const testCases = getScenarioExamples(
   'Sign in with a registered user'
 );
 
-describe('Sign in with a registered user', () => {
+describe('Sign in with a registered user @smoke @regression', () => {
 
   for (const { user, fullName } of testCases) {
 
@@ -28,11 +28,10 @@ describe('Sign in with a registered user', () => {
       );
       await AccountPage.waitForLoginResult();
 
-      // Then (Chai for plain data)
-      assert.isTrue(
-        await AccountPage.isOnAccountPage(),
-        await AccountPage.getLoginDiagnostics()
-      );
+      // Then (diagnostics are collected only when the login failed)
+      if (!(await AccountPage.isOnAccountPage())) {
+        assert.fail(await AccountPage.getLoginDiagnostics());
+      }
 
       // WDIO expect for element state: retries until the name renders
       await expect(AccountPage.header.navMenu).toHaveText(fullName);

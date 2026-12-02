@@ -2,6 +2,8 @@ import { assert, expect as chaiExpect } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
+import { watchPostResponses } from '../../utils/network.js';
+
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
 
@@ -12,7 +14,13 @@ const testCases = getScenarioExamples(
 const expectedMessage =
   'Unauthorized, can not add product to your favorite list.';
 
-describe('Try to add a product to favorites without signing in', () => {
+describe('Try to add a product to favorites without signing in @regression', () => {
+
+  let favoritesResponses;
+
+  afterEach(() => {
+    favoritesResponses?.stop();
+  });
 
   for (const { product } of testCases) {
 
@@ -25,6 +33,10 @@ describe('Try to add a product to favorites without signing in', () => {
       // And the current product is "<product>"
       await ProductsPage.openProductByName(product);
 
+      favoritesResponses = await watchPostResponses(
+        'https://api.practicesoftwaretesting.com/favorites'
+      );
+
       // When
       await ProductDetailsPage.addToFavorites();
 
@@ -33,11 +45,14 @@ describe('Try to add a product to favorites without signing in', () => {
         await ProductDetailsPage.getFavoriteErrorMessage()
       ).to.equal(expectedMessage);
 
-      // And the product is not added to favorites
-      assert.isFalse(
-        await ProductDetailsPage.favoriteSuccessToast.isExisting(),
-        'Success notification should not appear'
+      // And the product is not added to favorites:
+      // the server refused to save it
+      await browser.waitUntil(
+        () => favoritesResponses.statuses.length > 0,
+        { timeoutMsg: 'No favorites request was sent' }
       );
+
+      assert.deepEqual(favoritesResponses.statuses, [401]);
     });
 
   }

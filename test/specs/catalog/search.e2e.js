@@ -3,7 +3,7 @@ import { assert, expect as chaiExpect } from 'chai';
 import testCases from '../../data/search.json' with { type: 'json' };
 import ProductsPage from '../../pageobjects/products.page.js';
 
-describe('Search for products by keyword', () => {
+describe('Search for products by keyword @regression', () => {
 
   for (const { searchTerm } of testCases) {
 

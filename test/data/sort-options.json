@@ -1,0 +1,8 @@
+{
+    "Name (A - Z)": "name,asc",
+    "Name (Z - A)": "name,desc",
+    "Price (High - Low)": "price,desc",
+    "Price (Low - High)": "price,asc",
+    "CO₂ Rating (A - E)": "co2_rating,asc",
+    "CO₂ Rating (E - A)": "co2_rating,desc"
+}

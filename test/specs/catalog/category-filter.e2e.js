@@ -10,7 +10,7 @@ const testCases = getScenarioExamples(
   'Filter products by category'
 );
 
-describe('Filter products by category', () => {
+describe('Filter products by category @regression', () => {
 
   for (const { category } of testCases) {
 

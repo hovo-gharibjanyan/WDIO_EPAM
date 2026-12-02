@@ -2,6 +2,8 @@ import { assert, expect as chaiExpect, should } from 'chai';
 
 import { getScenarioExamples } from '../../utils/feature-data.js';
 
+import { parsePrice } from '../../utils/price.js';
+
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
 
@@ -9,7 +11,7 @@ should();
 
 const testCases = getScenarioExamples('View product details');
 
-describe('View product details', () => {
+describe('View product details @smoke @regression', () => {
 
   for (const { product, price, category, brand } of testCases) {
 
@@ -28,7 +30,7 @@ describe('View product details', () => {
       assert.strictEqual(actualCategory, category);
 
       // Expect interface
-      chaiExpect(actualPrice).to.equal(price);
+      chaiExpect(actualPrice).to.equal(parsePrice(price));
 
       // Should interface
       actualName.should.equal(product);

@@ -1,4 +1,8 @@
+import { expect as chaiExpect } from 'chai';
+
 import { getScenarioExamples } from '../../utils/feature-data.js';
+import { seedCart } from '../../utils/cart-api.js';
+import cartData from '../../data/cart.json' with { type: 'json' };
 
 import ProductsPage from '../../pageobjects/products.page.js';
 import ProductDetailsPage from '../../pageobjects/product-details.page.js';
@@ -8,7 +12,9 @@ const testCases = getScenarioExamples(
     'Add a product to the basket'
 );
 
-describe('Add a product to the basket', () => {
+const byName = (a, b) => a.name.localeCompare(b.name);
+
+describe('Add a product to the basket @regression', () => {
 
     for (const {
         initialCount,
@@ -16,22 +22,39 @@ describe('Add a product to the basket', () => {
         expectedCount
     } of testCases) {
 
-        it(`should add ${product}: ${initialCount} → ${expectedCount}`, async () => {
+        const seedProducts =
+            cartData.seedProducts.slice(0, Number(initialCount));
+
+        describe(`${product}: ${initialCount} → ${expectedCount}`, () => {
 
             // Given the basket contains <initialCount> products
-            await CartPage.seedCart(Number(initialCount));
-
             // And the current product is "<product>"
-            await ProductsPage.open();
-            await ProductsPage.openProductByName(product);
+            beforeEach(async () => {
+                await seedCart(seedProducts);
 
-            // When the user adds the product to the basket
-            await ProductDetailsPage.addToCart();
+                await ProductsPage.open();
+                await ProductsPage.openProductByName(product);
+            });
 
-            // Then the basket counter should display "<expectedCount>"
-            await CartPage.header.waitForCartCount(Number(expectedCount));
+            it(`should add ${product} to the basket`, async () => {
+
+                // When the user adds the product to the basket
+                await ProductDetailsPage.addToCart();
+
+                // Then the basket counter should display "<expectedCount>"
+                await expect(CartPage.header.cartCounter)
+                    .toHaveText(expectedCount);
+
+                // And the basket should contain <expectedCount> products
+                await CartPage.open();
+
+                const expectedLines = [...seedProducts, product]
+                    .map(name => ({ name, quantity: 1 }));
+
+                chaiExpect((await CartPage.getLines()).sort(byName))
+                    .to.have.lengthOf(Number(expectedCount))
+                    .and.deep.equal(expectedLines.sort(byName));
+            });
         });
-
     }
-
 });
